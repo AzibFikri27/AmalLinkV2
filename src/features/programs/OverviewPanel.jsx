@@ -1,0 +1,83 @@
+import React from 'react';
+import { Pencil, Trash2, Download } from 'lucide-react';
+import { formatDate, formatDay } from '../../data/programModel';
+
+export default function OverviewPanel({
+  project,
+  onEdit,
+  onDelete,
+  onExportCsv,
+  isExporting,
+  exportError
+}) {
+  return (
+    <div className="space-y-4">
+      <dl className="space-y-3 text-sm">
+        <div>
+          <dt className="text-xs font-semibold text-gray-600">Venue</dt>
+          <dd className="text-gray-900 min-w-0 break-words mt-0.5">{project.venueName}</dd>
+        </div>
+
+        {project.venueAddress ? (
+          <div>
+            <dt className="text-xs font-semibold text-gray-600">Address</dt>
+            <dd className="text-gray-900 min-w-0 break-words mt-0.5">{project.venueAddress}</dd>
+          </div>
+        ) : null}
+
+        <div>
+          <dt className="text-xs font-semibold text-gray-600">Event date</dt>
+          <dd className="text-gray-900 mt-0.5">{formatDay(project.eventDate) || 'Not set'}</dd>
+        </div>
+
+        <div>
+          <dt className="text-xs font-semibold text-gray-600">Created</dt>
+          <dd className="text-gray-900 mt-0.5">{formatDate(project.createdAt) || 'Unknown'}</dd>
+        </div>
+
+        {project.notes ? (
+          <div>
+            <dt className="text-xs font-semibold text-gray-600">Notes</dt>
+            <dd className="text-gray-900 whitespace-pre-line min-w-0 break-words mt-0.5">{project.notes}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      <div className="space-y-2 pt-4 border-t border-gray-200/90">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="w-full py-2.5 px-4 min-h-[44px] rounded-lg bg-amal-green hover:bg-amal-greenDark active:bg-amal-greenDark text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+        >
+          <Pencil className="w-4 h-4" aria-hidden="true" />
+          <span>Edit project</span>
+        </button>
+        <button
+          type="button"
+          onClick={onExportCsv}
+          disabled={isExporting}
+          className="w-full py-2.5 px-4 min-h-[44px] rounded-lg border border-amal-green/30 bg-transparent hover:bg-amal-greenLight text-amal-green text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <Download className="w-4 h-4" aria-hidden="true" />
+          <span>{isExporting ? 'Preparing CSV...' : 'Export registrations as CSV'}</span>
+        </button>
+        {exportError ? (
+          <p role="alert" className="mt-2 text-xs font-medium text-[#9F1239]">
+            {exportError}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="pt-4 border-t border-gray-200/90">
+        <button
+          type="button"
+          onClick={onDelete}
+          className="w-full py-2.5 px-4 min-h-[44px] rounded-lg border border-amal-burgundy/30 bg-transparent hover:bg-amal-burgundyLight active:bg-[#F6E2E7] text-amal-burgundy text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+          <span>Delete project</span>
+        </button>
+      </div>
+    </div>
+  );
+}

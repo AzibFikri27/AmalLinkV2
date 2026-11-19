@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Enforce pointer cursor on interactive elements per R-39 */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  input[type="checkbox"],
+  input[type="radio"],
+  [role="button"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Clear focus styling per R-32 */
+  :focus-visible {
+    outline: 2px solid #7A1E3A;
+    outline-offset: 2px;
+  }
+
+  body {
+    @apply font-sans text-gray-900;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Form fields need selectable text for editing */
+  input,
+  textarea,
+  select,
+  [contenteditable] {
+    user-select: text;
+  }
+
+  /* Stop non-essential motion when the reader asks for less of it */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+

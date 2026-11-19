@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isActivePic() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/pics/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/pics/$(request.auth.uid)).data.active == true;
+    }
+
+    // Admin collections: only an active, signed-in PIC may read or write.
+    match /projects/{id} {
+      allow read, write: if isActivePic();
+    }
+    match /questions/{id} {
+      allow read, write: if isActivePic();
+    }
+    match /tasks/{id} {
+      allow read, write: if isActivePic();
+    }
+    match /registrations/{id} {
+      allow read, write: if isActivePic();
+    }
+    match /volunteers/{id} {
+      allow read, write: if isActivePic();
+    }
+
+    // PIC accounts. An active PIC can read the list and toggle/rename other
+    // accounts, but can never deactivate themselves or delete any account.
+    // A newly signed-up user may create their own (inactive) record.
+    match /pics/{uid} {
+      allow read: if isSignedIn();
+
+      // Self-signup: a user may create their own record only, and it must
+      // start inactive so an existing admin can approve it.
+      allow create: if isSignedIn()
+        && uid == request.auth.uid
+        && request.resource.data.active == false
+        && request.resource.data.email == request.auth.token.email;
+
+      // An active PIC may rename or activate/deactivate another account,
+      // but never their own account and never delete.
+      allow update: if isActivePic()
+        && uid != request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'active']);
+
+      allow delete: if false;
+    }
+  }
+}
