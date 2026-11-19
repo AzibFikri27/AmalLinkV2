@@ -34,9 +34,14 @@ export default {
           'sans-serif'
         ],
         display: [
-          'Fraunces',
-          'Georgia',
-          'serif'
+          'system-ui',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          '"Segoe UI"',
+          'Roboto',
+          'Helvetica',
+          'Arial',
+          'sans-serif'
         ]
       },
       borderRadius: {
