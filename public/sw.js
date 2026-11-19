@@ -5,7 +5,7 @@
  * never be served from a stale cache.
  */
 
-const CACHE_NAME = 'amallink-static-v2';
+const CACHE_NAME = 'amallink-static-v3';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -50,16 +50,30 @@ self.addEventListener('fetch', (event) => {
   // network so admin data is never stale.
   if (!isStaticAsset(url)) return;
 
+  // The app shell (index.html) is served network-first so a redeploy always
+  // loads the latest hashed assets and fonts. Versioned /assets/ and /icons/
+  // files are immutable, so they are served cache-first.
+  const isAppShell = url.pathname === '/' || url.pathname === '/index.html';
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
+    (async () => {
+      if (!isAppShell) {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+      }
+
+      try {
+        const response = await fetch(event.request);
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return response;
-      });
-    })
+      } catch (err) {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        throw err;
+      }
+    })()
   );
 });
