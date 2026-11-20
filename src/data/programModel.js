@@ -45,7 +45,8 @@ export function emptyProgramDraft() {
     venueAddress: '',
     eventDate: '',
     status: 'Draft',
-    notes: ''
+    notes: '',
+    imageDataUrl: ''
   };
 }
 
@@ -56,7 +57,8 @@ export function programToDraft(program) {
     venueAddress: program.venueAddress || '',
     eventDate: program.eventDate || '',
     status: program.status || 'Draft',
-    notes: program.notes || ''
+    notes: program.notes || '',
+    imageDataUrl: program.imageDataUrl || ''
   };
 }
 
@@ -96,7 +98,7 @@ export function validateProgram(draft) {
 }
 
 export function draftToProgramPayload(draft) {
-  return {
+  const payload = {
     title: (draft.title || '').trim(),
     venueName: (draft.venueName || '').trim(),
     venueAddress: (draft.venueAddress || '').trim(),
@@ -104,6 +106,9 @@ export function draftToProgramPayload(draft) {
     status: PROGRAM_STATUSES.includes(draft.status) ? draft.status : 'Draft',
     notes: (draft.notes || '').trim()
   };
+  const imageDataUrl = (draft.imageDataUrl || '').trim();
+  if (imageDataUrl) payload.imageDataUrl = imageDataUrl;
+  return payload;
 }
 
 export function formatDate(iso) {

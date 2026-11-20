@@ -12,6 +12,16 @@ export default function OverviewPanel({
 }) {
   return (
     <div className="space-y-4">
+      {project.imageDataUrl ? (
+        <img
+          src={project.imageDataUrl}
+          alt={`Cover image for ${project.title}`}
+          width={640}
+          height={360}
+          className="w-full rounded-xl object-cover border border-gray-200"
+        />
+      ) : null}
+
       <dl className="space-y-3 text-sm">
         <div>
           <dt className="text-xs font-semibold text-gray-600">Venue</dt>

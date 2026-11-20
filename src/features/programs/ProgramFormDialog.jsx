@@ -8,6 +8,7 @@ import {
   validateProgram
 } from '../../data/programModel';
 import Dialog from '../../components/Dialog';
+import { resizeImageFile } from '../../data/imageResize';
 
 const FIELD_CLASS =
   'w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-amal-burgundy';
@@ -22,6 +23,8 @@ export default function ProgramFormDialog({
   const [draft, setDraft] = useState(emptyProgramDraft);
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
+  const [imageError, setImageError] = useState(null);
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
   const titleInputRef = useRef(null);
 
   const isEdit = mode === 'edit';
@@ -30,6 +33,8 @@ export default function ProgramFormDialog({
     if (isOpen) {
       setDraft(program ? programToDraft(program) : emptyProgramDraft());
       setErrors({});
+      setImageError(null);
+      setIsProcessingImage(false);
       setIsSaving(false);
     }
   }, [isOpen, program]);
@@ -65,6 +70,28 @@ export default function ProgramFormDialog({
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function handleImageChange(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setImageError(null);
+    setIsProcessingImage(true);
+    try {
+      const dataUrl = await resizeImageFile(file);
+      update('imageDataUrl', dataUrl);
+    } catch (err) {
+      setImageError('That image could not be used. Choose a JPEG, PNG or WebP file.');
+    } finally {
+      setIsProcessingImage(false);
+    }
+  }
+
+  function handleClearImage() {
+    update('imageDataUrl', '');
+    setImageError(null);
   }
 
   function fieldError(name) {
@@ -194,6 +221,49 @@ export default function ProgramFormDialog({
               Only Active projects accept registrations.
             </p>
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="program-image" className="block text-xs font-semibold text-gray-800 mb-1">
+            Cover image <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+          <input
+            id="program-image"
+            name="image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleImageChange}
+            className={`${FIELD_CLASS} border-gray-300 file:mr-3 file:rounded-lg file:border-0 file:bg-amal-burgundyLight file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-amal-burgundy file:cursor-pointer`}
+          />
+          <p className="text-[11px] text-gray-500 mt-1">
+            Saved as a small JPEG under 1280px so the public page loads quickly.
+          </p>
+          {isProcessingImage ? (
+            <p className="mt-1 text-xs text-gray-600">Resizing image...</p>
+          ) : null}
+          {draft.imageDataUrl ? (
+            <div className="mt-2 flex items-start gap-3">
+              <img
+                src={draft.imageDataUrl}
+                alt="Cover image preview"
+                width={160}
+                height={90}
+                className="rounded-lg object-cover border border-gray-200"
+              />
+              <button
+                type="button"
+                onClick={handleClearImage}
+                className="min-h-[44px] px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-800 hover:bg-gray-100 transition-colors"
+              >
+                Remove image
+              </button>
+            </div>
+          ) : null}
+          {imageError ? (
+            <p role="alert" className="mt-1 text-xs font-medium text-[#9F1239]">
+              {imageError}
+            </p>
+          ) : null}
         </div>
 
         <div>

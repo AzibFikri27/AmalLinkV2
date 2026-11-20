@@ -102,6 +102,7 @@ Document ID must equal the Firebase Authentication UID.
 | `eventDate` | string | Event date |
 | `status` | string | Project status, commonly Draft, Open, or Closed |
 | `notes` | string | Internal notes |
+| `imageDataUrl` | string | Optional JPEG data URL (base64), resized client-side to max 1280px; absent when the project has no cover image |
 | `createdAt` | ISO string | Creation time |
 | `updatedAt` | ISO string | Last update time |
 

@@ -233,6 +233,7 @@ export async function listProjects() {
         eventDate: row.eventDate || '',
         status: row.status || 'Draft',
         notes: row.notes || '',
+        imageDataUrl: row.imageDataUrl || '',
         createdAt: row.createdAt || '',
         updatedAt: row.updatedAt || ''
       };
@@ -265,6 +266,9 @@ export async function saveProject(payload) {
       createdAt: existing && existing.exists ? existing.data().createdAt : stamp,
       updatedAt: stamp
     };
+
+    const imageDataUrl = (payload.imageDataUrl || '').trim();
+    if (imageDataUrl) row.imageDataUrl = imageDataUrl;
 
     await setDoc(doc(db, 'projects', id), row);
     return { program: { ...row, id } };
