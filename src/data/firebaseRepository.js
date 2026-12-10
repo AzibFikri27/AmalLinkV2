@@ -234,6 +234,9 @@ export async function listProjects() {
         status: row.status || 'Draft',
         notes: row.notes || '',
         imageDataUrl: row.imageDataUrl || '',
+        paymentRequired: row.paymentRequired === true,
+        paymentQrDataUrl: row.paymentQrDataUrl || '',
+        paymentInstructions: row.paymentInstructions || '',
         createdAt: row.createdAt || '',
         updatedAt: row.updatedAt || ''
       };
@@ -269,6 +272,17 @@ export async function saveProject(payload) {
 
     const imageDataUrl = (payload.imageDataUrl || '').trim();
     if (imageDataUrl) row.imageDataUrl = imageDataUrl;
+
+    const paymentInstructions = (payload.paymentInstructions || '').trim();
+    if (payload.paymentRequired === true) {
+      const paymentQrDataUrl = (payload.paymentQrDataUrl || '').trim();
+      if (!paymentQrDataUrl) {
+        throw new ApiError('invalid_input', 'Upload the payment QR code when payment is required.');
+      }
+      row.paymentRequired = true;
+      row.paymentQrDataUrl = paymentQrDataUrl;
+      if (paymentInstructions) row.paymentInstructions = paymentInstructions;
+    }
 
     await setDoc(doc(db, 'projects', id), row);
     return { program: { ...row, id } };

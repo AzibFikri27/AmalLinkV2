@@ -103,10 +103,17 @@ Document ID must equal the Firebase Authentication UID.
 | `status` | string | Project status, commonly Draft, Open, or Closed |
 | `notes` | string | Internal notes |
 | `imageDataUrl` | string | Optional JPEG data URL (base64), resized client-side to max 1280px; absent when the project has no cover image |
+| `paymentRequired` | boolean | Optional; absent or `false` means payment is not required |
+| `paymentQrDataUrl` | string | Optional JPEG data URL (base64), at most 800px and 200KB; publicly readable with the project when payment is required |
+| `paymentInstructions` | string | Optional public instructions, maximum 300 characters; visible on the volunteer registration form when payment is required |
 | `createdAt` | ISO string | Creation time |
 | `updatedAt` | ISO string | Last update time |
 
 `listProjects()` also calculates `taskCount` and `registrationCount`.
+
+The payment fields are written by the PIC admin PWA and read by the public volunteer site. Existing project documents without them stay valid: a missing `paymentRequired` means payment is not required. Turning payment off clears `paymentRequired`, `paymentQrDataUrl` and `paymentInstructions`; enabling it requires a QR.
+
+Public `projects` reads mean the QR image and instructions are visible to anyone who opens the project. Store only the payment QR code and instructions volunteers may see, never account credentials or PIC-only information. The registration form shows them for reference and does not collect or confirm payments.
 
 ### `questions/{questionId}`
 

@@ -46,7 +46,10 @@ export function emptyProgramDraft() {
     eventDate: '',
     status: 'Draft',
     notes: '',
-    imageDataUrl: ''
+    imageDataUrl: '',
+    paymentRequired: false,
+    paymentQrDataUrl: '',
+    paymentInstructions: ''
   };
 }
 
@@ -58,7 +61,10 @@ export function programToDraft(program) {
     eventDate: program.eventDate || '',
     status: program.status || 'Draft',
     notes: program.notes || '',
-    imageDataUrl: program.imageDataUrl || ''
+    imageDataUrl: program.imageDataUrl || '',
+    paymentRequired: program.paymentRequired === true,
+    paymentQrDataUrl: program.paymentQrDataUrl || '',
+    paymentInstructions: program.paymentInstructions || ''
   };
 }
 
@@ -94,6 +100,16 @@ export function validateProgram(draft) {
     errors.notes = 'Keep notes under 500 characters.';
   }
 
+  const paymentInstructions = (draft.paymentInstructions || '').trim();
+  if (draft.paymentRequired) {
+    if (!(draft.paymentQrDataUrl || '').trim()) {
+      errors.paymentQrDataUrl = 'Upload the payment QR code when payment is required.';
+    }
+    if (paymentInstructions.length > 300) {
+      errors.paymentInstructions = 'Keep payment instructions under 300 characters.';
+    }
+  }
+
   return errors;
 }
 
@@ -108,6 +124,17 @@ export function draftToProgramPayload(draft) {
   };
   const imageDataUrl = (draft.imageDataUrl || '').trim();
   if (imageDataUrl) payload.imageDataUrl = imageDataUrl;
+
+  // Payment fields are omitted entirely when payment is off, so a saved or
+  // edited draft never leaves a stale QR or instructions on a public project.
+  if (draft.paymentRequired) {
+    payload.paymentRequired = true;
+    const paymentQrDataUrl = (draft.paymentQrDataUrl || '').trim();
+    if (paymentQrDataUrl) payload.paymentQrDataUrl = paymentQrDataUrl;
+    const paymentInstructions = (draft.paymentInstructions || '').trim();
+    if (paymentInstructions) payload.paymentInstructions = paymentInstructions;
+  }
+
   return payload;
 }
 

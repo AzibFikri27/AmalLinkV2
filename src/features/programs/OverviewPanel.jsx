@@ -53,6 +53,29 @@ export default function OverviewPanel({
         ) : null}
       </dl>
 
+      {project.paymentRequired ? (
+        <section aria-labelledby="overview-payment-heading" className="space-y-3 pt-4 border-t border-gray-200/90">
+          <h2 id="overview-payment-heading" className="text-sm font-semibold text-gray-900">Payment required to register</h2>
+          {project.paymentQrDataUrl ? (
+            <img
+              src={project.paymentQrDataUrl}
+              alt={`Payment QR code for ${project.title}`}
+              width={192}
+              height={192}
+              className="w-48 h-48 rounded-lg object-contain border border-gray-200 bg-white"
+            />
+          ) : null}
+          {project.paymentInstructions ? (
+            <p className="text-sm text-gray-900 whitespace-pre-line min-w-0 break-words">
+              {project.paymentInstructions}
+            </p>
+          ) : null}
+          <p className="text-xs text-gray-600">
+            This QR code and these instructions appear on the public registration form. No payment is collected or confirmed there.
+          </p>
+        </section>
+      ) : null}
+
       <div className="space-y-2 pt-4 border-t border-gray-200/90">
         <button
           type="button"

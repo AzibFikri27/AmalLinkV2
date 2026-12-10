@@ -75,7 +75,7 @@ const firestoreMock = {
           set: async (value, opts) => {
             const list = collections[name]();
             const idx = list.findIndex((d) => d.id === resolvedId);
-            const merged = opts && opts.merge && idx >= 0 ? { ...list[idx], ...value } : { id: resolvedId, ...value };
+            const merged = opts && opts.merge && idx >= 0 ? { ...list[idx], ...value } : { ...value, id: resolvedId };
             if (idx >= 0) {
               const arr = store[name];
               if (Array.isArray(arr)) arr[idx] = merged;
@@ -450,6 +450,10 @@ const aliasPlugin = {
   await act(async () => {
     byText('Back to projects', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });
+  const createdProgram = store.projects[0];
+  check('payment stays off by default on a new project', createdProgram && createdProgram.paymentRequired === undefined, JSON.stringify(Object.keys(createdProgram || {})));
+  check('a project without payment shows no payment block on Overview', !document.querySelector('[aria-labelledby="overview-payment-heading"]'));
+
   const projectGrid = document.querySelector('ul[aria-label="Project list"]');
   check('back to projects returns to the card grid', !!projectGrid);
   check(
@@ -464,6 +468,138 @@ const aliasPlugin = {
     projectCard.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });
   check('selecting a card opens its detail', !!byText('Back to projects', 'button') && !!document.querySelector('[aria-label="Project detail"]'));
+
+  console.log('Payment QR on a project');
+  const editProjectButton = byText('Edit project', 'button');
+  await act(async () => {
+    editProjectButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const paymentRequiredToggle = document.querySelector('#program-payment-required');
+  check('the project form has a payment toggle', !!paymentRequiredToggle && !document.querySelector('#program-payment-qr'));
+  await act(async () => {
+    paymentRequiredToggle.click();
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  check('turning payment on reveals the QR upload and instructions', !!document.querySelector('#program-payment-qr') && !!document.querySelector('#program-payment-instructions'));
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('payment without a QR is blocked with a clear message', text().includes('Upload the payment QR code when payment is required.'), text().slice(-300));
+  check('the blocked save did not persist payment', !store.projects[0].paymentRequired);
+  Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set.call(
+    document.querySelector('#program-payment-instructions'),
+    'Pay before the program date and write your name in the reference.'
+  );
+  document.querySelector('#program-payment-instructions').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  const qrField = document.querySelector('#program-payment-qr');
+  const qrPreviewContainer = document.createElement('div');
+  qrPreviewContainer.innerHTML = '<img src="data:image/jpeg;base64,mocked-qr" alt="Payment QR code preview" width="160" height="160" />';
+  qrField.parentElement.appendChild(qrPreviewContainer);
+  const qrSetter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'files');
+  Object.defineProperty(qrField, 'files', { configurable: true, value: [{ name: 'qr.jpg', type: 'image/jpeg' }] });
+  await act(async () => {
+    qrField.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  Object.defineProperty(qrField, 'files', { configurable: true, value: [] });
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('a payment project saves its QR and instructions', store.projects[0].paymentRequired === true && store.projects[0].paymentQrDataUrl === 'data:image/jpeg;base64,mocked-qr' && (store.projects[0].paymentInstructions || '').includes('Pay before the program date'), JSON.stringify({ required: store.projects[0].paymentRequired, instructions: store.projects[0].paymentInstructions }));
+  check('the Overview tab shows the saved payment QR', !!document.querySelector('[aria-labelledby="overview-payment-heading"]') && !!document.querySelector('[aria-labelledby="overview-payment-heading"] img[src="data:image/jpeg;base64,mocked-qr"]'));
+  check('the Overview tab shows the payment instructions', text().includes('Pay before the program date and write your name in the reference.'), text().slice(-400));
+
+  const editPaymentButton = byText('Edit project', 'button');
+  await act(async () => {
+    editPaymentButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('editing reloads the saved payment fields', document.querySelector('#program-payment-required')?.checked === true && document.querySelector('img[alt="Payment QR code preview"]')?.getAttribute('src') === 'data:image/jpeg;base64,mocked-qr' && document.querySelector('#program-payment-instructions')?.value.includes('Pay before the program date'));
+  document.querySelector('#program-payment-required').click();
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  check('turning payment off hides the payment fields', !document.querySelector('#program-payment-qr') && !document.querySelector('#program-payment-instructions'));
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('turning payment off clears the stored QR and instructions', store.projects[0].paymentRequired === undefined && store.projects[0].paymentQrDataUrl === undefined && store.projects[0].paymentInstructions === undefined, JSON.stringify(Object.keys(store.projects[0])));
+  check('the Overview payment block disappears once payment is off', !document.querySelector('[aria-labelledby="overview-payment-heading"]'));
+
+  console.log('Legacy project without payment fields');
+  store.projects.push({
+    id: 'legacy-1',
+    title: 'Legacy Dinner',
+    venueName: 'Community Hall',
+    venueAddress: '',
+    eventDate: '',
+    status: 'Draft',
+    notes: '',
+    imageDataUrl: '',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z'
+  });
+  await act(async () => {
+    byText('Back to projects', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const legacyCard = Array.from(document.querySelectorAll('ul[aria-label="Project list"] button')).find((button) =>
+    button.textContent.includes('Legacy Dinner')
+  );
+  check('the legacy project is listed', !!legacyCard);
+  await act(async () => {
+    legacyCard.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('the legacy project shows no payment block', !document.querySelector('[aria-labelledby="overview-payment-heading"]'));
+  await act(async () => {
+    byText('Edit project', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('the legacy edit form starts with payment off', document.querySelector('#program-payment-required')?.checked === false && !document.querySelector('#program-payment-qr'));
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  const legacyStored = store.projects.find((p) => p.title === 'Legacy Dinner');
+  check('saving the legacy project keeps it free of payment fields', !!legacyStored && legacyStored.paymentRequired === undefined && legacyStored.paymentQrDataUrl === undefined && legacyStored.paymentInstructions === undefined, JSON.stringify(Object.keys(legacyStored || {})));
 
   console.log('Project detail tabs');
   const tabs = Array.from(document.querySelectorAll('[role="tab"]')).map((t) => t.textContent.trim());
