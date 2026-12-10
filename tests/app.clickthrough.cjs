@@ -350,6 +350,45 @@ const aliasPlugin = {
     }
   };
 
+  /*
+   * jsdom has no image decoding and no FileReader on the bundle's global scope,
+   * so the QR resizer is mocked here. The mocked Image reports its size and
+   * fires load on the next tick, and the canvas returns a fixed data URL.
+   */
+  const mockQrResize = (win) => {
+    const origImage = global.Image;
+    const origCreateElement = win.document.createElement;
+    const origFileReader = global.FileReader;
+    const qrCanvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        fillRect() {},
+        drawImage() {},
+        set fillStyle(_value) {},
+        set imageSmoothingEnabled(_value) {},
+        set imageSmoothingQuality(_value) {}
+      }),
+      toDataURL: () => 'data:image/jpeg;base64,mocked-qr'
+    };
+    global.FileReader = win.FileReader;
+    global.Image = class {
+      constructor() {
+        const img = origCreateElement.call(win.document, 'img');
+        img.width = 160;
+        img.height = 160;
+        setTimeout(() => img.dispatchEvent(new win.Event('load')), 0);
+        return img;
+      }
+    };
+    win.document.createElement = (tag) => (tag === 'canvas' ? qrCanvas : origCreateElement.call(win.document, tag));
+    return () => {
+      global.Image = origImage;
+      global.FileReader = origFileReader;
+      win.document.createElement = origCreateElement;
+    };
+  };
+
   console.log('Sign in');
   check('the login screen is shown when signed out', text().includes('Sign in to the admin console'), text().slice(0, 120));
   check('the sign-in form has a visible email label', !!document.querySelector('label[for="login-email"]'));
@@ -505,17 +544,15 @@ const aliasPlugin = {
     await new Promise((r) => setTimeout(r, 20));
   });
   const qrField = document.querySelector('#program-payment-qr');
-  const qrPreviewContainer = document.createElement('div');
-  qrPreviewContainer.innerHTML = '<img src="data:image/jpeg;base64,mocked-qr" alt="Payment QR code preview" width="160" height="160" />';
-  qrField.parentElement.appendChild(qrPreviewContainer);
-  const qrSetter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'files');
-  Object.defineProperty(qrField, 'files', { configurable: true, value: [{ name: 'qr.jpg', type: 'image/jpeg' }] });
+  const restoreQrEnvironment = mockQrResize(dom.window);
+  Object.defineProperty(qrField, 'files', { configurable: true, value: [new dom.window.File([new dom.window.Blob(['qr'])], 'qr.jpg', { type: 'image/jpeg' })] });
   await act(async () => {
     qrField.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
   });
   await act(async () => {
     await new Promise((r) => setTimeout(r, 20));
   });
+  restoreQrEnvironment();
   Object.defineProperty(qrField, 'files', { configurable: true, value: [] });
   await act(async () => {
     document
@@ -553,6 +590,74 @@ const aliasPlugin = {
   check('turning payment off clears the stored QR and instructions', store.projects[0].paymentRequired === undefined && store.projects[0].paymentQrDataUrl === undefined && store.projects[0].paymentInstructions === undefined, JSON.stringify(Object.keys(store.projects[0])));
   check('the Overview payment block disappears once payment is off', !document.querySelector('[aria-labelledby="overview-payment-heading"]'));
 
+  console.log('WhatsApp group link on a project');
+  check('a project without a link starts with an empty group field', store.projects[0].whatsappGroupUrl === '', JSON.stringify(store.projects[0].whatsappGroupUrl));
+  check('a project without a link shows no WhatsApp block on Overview', !document.querySelector('[aria-labelledby="overview-whatsapp-heading"]'));
+  await act(async () => {
+    byText('Edit project', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const groupField = document.querySelector('#program-whatsapp-group');
+  check('the project form has the WhatsApp group field', !!groupField && groupField.type === 'url' && groupField.maxLength === 200);
+  check('the group field starts empty on a project without a link', !!groupField && groupField.value === '');
+  setText(groupField, 'not a url');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('an invalid group link is blocked with a clear message', text().includes('Enter the full group invite link, starting with https://.'), text().slice(-300));
+  check('the blocked invalid link is not stored', store.projects[0].whatsappGroupUrl === '', JSON.stringify(store.projects[0].whatsappGroupUrl));
+  check('the invalid group field is marked invalid', document.querySelector('#program-whatsapp-group')?.getAttribute('aria-invalid') === 'true');
+  setText(document.querySelector('#program-whatsapp-group'), 'https://chat.whatsapp.com/abc123');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('a valid group link is saved', store.projects[0].whatsappGroupUrl === 'https://chat.whatsapp.com/abc123', JSON.stringify(store.projects[0].whatsappGroupUrl));
+  check('the Overview tab shows the WhatsApp group block', !!document.querySelector('[aria-labelledby="overview-whatsapp-heading"]'));
+  const groupLink = document.querySelector('a[href="https://chat.whatsapp.com/abc123"]');
+  check('the group link opens in a new tab without an opener', !!groupLink && groupLink.getAttribute('target') === '_blank' && groupLink.getAttribute('rel') === 'noopener noreferrer');
+  check('the group link is a 44px tap target', !!groupLink && groupLink.className.includes('min-h-[44px]'));
+  await act(async () => {
+    byText('Edit project', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('editing reloads the saved group link', document.querySelector('#program-whatsapp-group')?.value === 'https://chat.whatsapp.com/abc123');
+  setText(document.querySelector('#program-whatsapp-group'), `https://chat.whatsapp.com/${'a'.repeat(200)}`);
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('a group link over 200 characters is blocked', text().includes('Keep the group link under 200 characters.'), text().slice(-300));
+  check('the blocked long link is not stored', store.projects[0].whatsappGroupUrl === 'https://chat.whatsapp.com/abc123', JSON.stringify(store.projects[0].whatsappGroupUrl));
+  setText(document.querySelector('#program-whatsapp-group'), '');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('clearing the group link stores an empty value', store.projects[0].whatsappGroupUrl === '', JSON.stringify(store.projects[0].whatsappGroupUrl));
+  check('the Overview WhatsApp block disappears once the link is cleared', !document.querySelector('[aria-labelledby="overview-whatsapp-heading"]'));
+
   console.log('Legacy project without payment fields');
   store.projects.push({
     id: 'legacy-1',
@@ -569,8 +674,19 @@ const aliasPlugin = {
   await act(async () => {
     byText('Back to projects', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });
+  // The project list keeps the rows it loaded on mount, so revisit the tab to pick up the pushed row.
   await act(async () => {
-    await new Promise((r) => setTimeout(r, 40));
+    Array.from(document.querySelectorAll('nav[aria-label="Bottom navigation"] button'))
+      .find((b) => b.textContent.trim() === 'Dashboard')
+      .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    Array.from(document.querySelectorAll('nav[aria-label="Bottom navigation"] button'))
+      .find((b) => b.textContent.trim() === 'Projects')
+      .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
   });
   const legacyCard = Array.from(document.querySelectorAll('ul[aria-label="Project list"] button')).find((button) =>
     button.textContent.includes('Legacy Dinner')
@@ -600,6 +716,23 @@ const aliasPlugin = {
   });
   const legacyStored = store.projects.find((p) => p.title === 'Legacy Dinner');
   check('saving the legacy project keeps it free of payment fields', !!legacyStored && legacyStored.paymentRequired === undefined && legacyStored.paymentQrDataUrl === undefined && legacyStored.paymentInstructions === undefined, JSON.stringify(Object.keys(legacyStored || {})));
+
+  // The later blocks work on the project created at the start, so go back to it.
+  await act(async () => {
+    byText('Back to projects', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const firstProjectCard = Array.from(document.querySelectorAll('ul[aria-label="Project list"] button')).find((button) =>
+    button.textContent.includes('Iftar and Friday Prep')
+  );
+  await act(async () => {
+    firstProjectCard.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
 
   console.log('Project detail tabs');
   const tabs = Array.from(document.querySelectorAll('[role="tab"]')).map((t) => t.textContent.trim());
@@ -701,6 +834,9 @@ const aliasPlugin = {
     volunteerEmail: 'aiman@example.com',
     volunteerName: 'Aiman',
     phone: '012-000 0000',
+    icNumber: '010203-04-5678',
+    guardianName: 'Siti',
+    guardianPhone: '013-000 0000',
     answers: { [seededQuestion.id]: 'Yes, I need a ride' },
     registeredAt: '2026-03-01T09:00:00.000Z'
   });
@@ -725,6 +861,41 @@ const aliasPlugin = {
   check('the custom answer is shown after disclosure', text().includes('Yes, I need a ride'), text().slice(0, 300));
   check('the disclosure reports its expanded state', detailsButton.getAttribute('aria-expanded') === 'true');
   check('the registration count is shown', text().includes('Registrations (1)'), text().slice(0, 200));
+
+  console.log('IC number and guardian on a registration');
+  store.registrations.push({
+    id: 'reg-legacy',
+    projectId: seededProject.id,
+    volunteerEmail: 'rahim@example.com',
+    volunteerName: 'Rahim',
+    phone: '017-111 1111',
+    answers: {},
+    registeredAt: '2026-03-02T09:00:00.000Z'
+  });
+  await act(async () => {
+    regTab2.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const table = document.querySelector('table');
+  const tableHeaders = table ? Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent.trim()) : [];
+  check(
+    'the desktop table has IC and guardian columns before Registered',
+    JSON.stringify(tableHeaders.slice(0, 7)) === JSON.stringify(['Name', 'Email', 'Phone', 'IC number', 'Guardian', 'Guardian phone', 'Registered']),
+    JSON.stringify(tableHeaders)
+  );
+  check('the desktop table shows the IC number', !!table && table.textContent.includes('010203-04-5678'));
+  check('the desktop table shows the guardian name', !!table && table.textContent.includes('Siti'));
+  check('the desktop table shows the guardian phone', !!table && table.textContent.includes('013-000 0000'));
+  const mobileList = document.querySelector('ul.lg\\:hidden');
+  check('the mobile card shows the IC number', !!mobileList && mobileList.textContent.includes('010203-04-5678'), mobileList ? mobileList.textContent.slice(0, 200) : 'no mobile list');
+  check('the mobile card shows the guardian name', !!mobileList && mobileList.textContent.includes('Siti'));
+  check('the mobile card shows the guardian phone', !!mobileList && mobileList.textContent.includes('013-000 0000'));
+  const legacyTableRow = table ? Array.from(table.querySelectorAll('tbody tr')).find((tr) => tr.textContent.includes('Rahim')) : null;
+  check('a legacy registration shows Not given for the missing fields', !!legacyTableRow && (legacyTableRow.textContent.match(/Not given/g) || []).length >= 3, legacyTableRow ? legacyTableRow.textContent : 'no legacy row');
+  const legacyRegCard = mobileList ? Array.from(mobileList.querySelectorAll('li')).find((li) => li.textContent.includes('Rahim')) : null;
+  check('the legacy mobile card shows Not given for each missing field', !!legacyRegCard && (legacyRegCard.textContent.match(/Not given/g) || []).length === 3, legacyRegCard ? legacyRegCard.textContent : 'no legacy card');
 
   console.log('CSV export');
   let downloaded = null;
@@ -753,6 +924,15 @@ const aliasPlugin = {
     await new Promise((r) => setTimeout(r, 40));
   });
   check('the CSV blob is created', !!downloaded && downloaded.type.includes('text/csv'));
+  const csvText = downloaded ? await downloaded.text() : '';
+  const csvLines = csvText.split(/\r?\n/);
+  check(
+    'the CSV header puts IC and guardian between Phone and Registered',
+    csvLines[0].startsWith('Name,Email,Phone,IC number,Guardian name,Guardian phone,Registered at'),
+    csvLines[0]
+  );
+  const csvAimanRow = csvLines.find((line) => line.includes('aiman@example.com')) || '';
+  check('the CSV row carries the IC number and guardian', csvAimanRow.includes('010203-04-5678') && csvAimanRow.includes('Siti'), csvAimanRow);
   dom.window.document.createElement = origCreate;
 
   console.log('Volunteers');
@@ -767,6 +947,15 @@ const aliasPlugin = {
   });
   check('the volunteer is listed', text().includes('aiman@example.com'), text().slice(0, 300));
   check('the volunteer shows the project count', text().includes('1 project'), text().slice(0, 300));
+  check('the volunteer shows the IC number', text().includes('010203-04-5678'), text().slice(0, 400));
+  check('the volunteer shows the guardian name', text().includes('Guardian: Siti'), text().slice(0, 400));
+  check('the volunteer shows the guardian phone', text().includes('Guardian phone: 013-000 0000'), text().slice(0, 400));
+  const rahimCard = Array.from(document.querySelectorAll('li')).find((li) => li.textContent.includes('rahim@example.com'));
+  check(
+    'a legacy volunteer shows Not given for the missing fields',
+    !!rahimCard && rahimCard.textContent.includes('IC number: Not given') && rahimCard.textContent.includes('Guardian: Not given') && rahimCard.textContent.includes('Guardian phone: Not given'),
+    rahimCard ? rahimCard.textContent : 'no Rahim card'
+  );
 
   const searchInput = document.querySelector('#volunteer-search');
   setValue(searchInput, 'nobody');

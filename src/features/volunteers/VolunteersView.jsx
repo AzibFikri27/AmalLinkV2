@@ -103,6 +103,15 @@ export default function VolunteersView({ onOpenProject }) {
                   {volunteer.phone ? (
                     <p className="text-xs text-gray-600 mt-0.5">{volunteer.phone}</p>
                   ) : null}
+                  <p className="text-xs text-gray-700 mt-0.5 break-words">
+                    <span className="font-semibold text-gray-600">IC number:</span> {volunteer.icNumber || 'Not given'}
+                  </p>
+                  <p className="text-xs text-gray-700 mt-0.5 break-words">
+                    <span className="font-semibold text-gray-600">Guardian:</span> {volunteer.guardianName || 'Not given'}
+                  </p>
+                  <p className="text-xs text-gray-700 mt-0.5 break-words">
+                    <span className="font-semibold text-gray-600">Guardian phone:</span> {volunteer.guardianPhone || 'Not given'}
+                  </p>
                 </div>
                 <span className="shrink-0 text-[11px] font-semibold text-gray-700 bg-gray-100 rounded-full px-2 py-0.5">
                   {volunteer.projectCount} project{volunteer.projectCount === 1 ? '' : 's'}

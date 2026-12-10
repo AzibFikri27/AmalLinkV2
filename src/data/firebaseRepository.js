@@ -234,6 +234,7 @@ export async function listProjects() {
         status: row.status || 'Draft',
         notes: row.notes || '',
         imageDataUrl: row.imageDataUrl || '',
+        whatsappGroupUrl: row.whatsappGroupUrl || '',
         paymentRequired: row.paymentRequired === true,
         paymentQrDataUrl: row.paymentQrDataUrl || '',
         paymentInstructions: row.paymentInstructions || '',
@@ -266,6 +267,7 @@ export async function saveProject(payload) {
       eventDate: (payload.eventDate || '').trim(),
       status: payload.status || 'Draft',
       notes: (payload.notes || '').trim(),
+      whatsappGroupUrl: (payload.whatsappGroupUrl || '').trim(),
       createdAt: existing && existing.exists ? existing.data().createdAt : stamp,
       updatedAt: stamp
     };
@@ -465,6 +467,9 @@ export async function listRegistrations(projectId) {
         volunteerEmail: data.volunteerEmail || '',
         volunteerName: data.volunteerName || '',
         phone: data.phone || '',
+        icNumber: data.icNumber || '',
+        guardianName: data.guardianName || '',
+        guardianPhone: data.guardianPhone || '',
         answers,
         registeredAt: data.registeredAt || ''
       };
@@ -495,6 +500,9 @@ export async function listVolunteers(projectId) {
           email,
           name: r.volunteerName || '',
           phone: r.phone || '',
+          icNumber: r.icNumber || '',
+          guardianName: r.guardianName || '',
+          guardianPhone: r.guardianPhone || '',
           projectIds: [],
           projects: []
         });
@@ -503,6 +511,9 @@ export async function listVolunteers(projectId) {
       const entry = byEmail.get(email);
       if (!entry.name) entry.name = r.volunteerName || '';
       if (!entry.phone) entry.phone = r.phone || '';
+      if (!entry.icNumber) entry.icNumber = r.icNumber || '';
+      if (!entry.guardianName) entry.guardianName = r.guardianName || '';
+      if (!entry.guardianPhone) entry.guardianPhone = r.guardianPhone || '';
       const pid = r.projectId;
       if (entry.projectIds.indexOf(pid) < 0) {
         entry.projectIds.push(pid);
@@ -538,7 +549,7 @@ export async function exportRegistrationsCsv(projectId) {
     const questions = await listQuestions(projectId);
     const registrations = await listRegistrations(projectId);
 
-    const headers = ['Name', 'Email', 'Phone', 'Registered at'].concat(
+    const headers = ['Name', 'Email', 'Phone', 'IC number', 'Guardian name', 'Guardian phone', 'Registered at'].concat(
       questions.map((q) => q.label)
     );
     const lines = [headers.map(csvCell).join(',')];
@@ -547,6 +558,9 @@ export async function exportRegistrationsCsv(projectId) {
         registration.volunteerName,
         registration.volunteerEmail,
         registration.phone,
+        registration.icNumber,
+        registration.guardianName,
+        registration.guardianPhone,
         registration.registeredAt
       ];
       for (const question of questions) {
@@ -597,6 +611,9 @@ async function recomputeVolunteers() {
         email,
         name: row.volunteerName || '',
         phone: row.phone || '',
+        icNumber: row.icNumber || '',
+        guardianName: row.guardianName || '',
+        guardianPhone: row.guardianPhone || '',
         firstRegisteredAt: row.registeredAt || '',
         lastRegisteredAt: row.registeredAt || '',
         projectIds: {}
@@ -606,6 +623,9 @@ async function recomputeVolunteers() {
     const entry = byEmail.get(email);
     if (!entry.name) entry.name = row.volunteerName || '';
     if (!entry.phone) entry.phone = row.phone || '';
+    if (!entry.icNumber) entry.icNumber = row.icNumber || '';
+    if (!entry.guardianName) entry.guardianName = row.guardianName || '';
+    if (!entry.guardianPhone) entry.guardianPhone = row.guardianPhone || '';
     entry.projectIds[row.projectId] = true;
     const registeredAt = row.registeredAt || '';
     if (registeredAt && registeredAt < entry.firstRegisteredAt) entry.firstRegisteredAt = registeredAt;
@@ -617,6 +637,9 @@ async function recomputeVolunteers() {
       email,
       name: entry.name,
       phone: entry.phone,
+      icNumber: entry.icNumber,
+      guardianName: entry.guardianName,
+      guardianPhone: entry.guardianPhone,
       firstRegisteredAt: entry.firstRegisteredAt,
       lastRegisteredAt: entry.lastRegisteredAt,
       projectIds: Object.keys(entry.projectIds)

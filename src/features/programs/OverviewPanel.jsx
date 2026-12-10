@@ -1,6 +1,8 @@
 import React from 'react';
-import { Pencil, Trash2, Download } from 'lucide-react';
+import { Pencil, Trash2, Download, MessageCircle } from 'lucide-react';
 import { formatDate, formatDay } from '../../data/programModel';
+
+const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
 
 export default function OverviewPanel({
   project,
@@ -52,6 +54,28 @@ export default function OverviewPanel({
           </div>
         ) : null}
       </dl>
+
+      {project.whatsappGroupUrl ? (
+        <section aria-labelledby="overview-whatsapp-heading" className="space-y-3 pt-4 border-t border-gray-200/90">
+          <h2 id="overview-whatsapp-heading" className="text-sm font-semibold text-gray-900">WhatsApp group</h2>
+          {EXTERNAL_URL.test(project.whatsappGroupUrl) ? (
+            <a
+              href={project.whatsappGroupUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-amal-green text-white text-sm font-semibold hover:bg-amal-greenDark active:bg-amal-greenDark transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              <span>Open group invite</span>
+            </a>
+          ) : (
+            <p className="text-sm text-gray-900 min-w-0 break-all">{project.whatsappGroupUrl}</p>
+          )}
+          <p className="text-xs text-gray-600">
+            Shown to volunteers on the volunteer site once they register.
+          </p>
+        </section>
+      ) : null}
 
       {project.paymentRequired ? (
         <section aria-labelledby="overview-payment-heading" className="space-y-3 pt-4 border-t border-gray-200/90">

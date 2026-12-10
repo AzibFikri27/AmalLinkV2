@@ -106,6 +106,7 @@ Document ID must equal the Firebase Authentication UID.
 | `paymentRequired` | boolean | Optional; absent or `false` means payment is not required |
 | `paymentQrDataUrl` | string | Optional JPEG data URL (base64), at most 800px and 200KB; publicly readable with the project when payment is required |
 | `paymentInstructions` | string | Optional public instructions, maximum 300 characters; visible on the volunteer registration form when payment is required |
+| `whatsappGroupUrl` | string | Optional WhatsApp group invite link, stored as `''` when not set; publicly readable with the project and shown by the volunteer site after registration |
 | `createdAt` | ISO string | Creation time |
 | `updatedAt` | ISO string | Last update time |
 
@@ -114,6 +115,8 @@ Document ID must equal the Firebase Authentication UID.
 The payment fields are written by the PIC admin PWA and read by the public volunteer site. Existing project documents without them stay valid: a missing `paymentRequired` means payment is not required. Turning payment off clears `paymentRequired`, `paymentQrDataUrl` and `paymentInstructions`; enabling it requires a QR.
 
 Public `projects` reads mean the QR image and instructions are visible to anyone who opens the project. Store only the payment QR code and instructions volunteers may see, never account credentials or PIC-only information. The registration form shows them for reference and does not collect or confirm payments.
+
+`whatsappGroupUrl` is optional. The admin accepts an `https` link (for example `https://chat.whatsapp.com/...`), keeps it under 200 characters, and writes an empty string when it is cleared, so a project document always carries the field after a save. Legacy documents without it are read as `''`. The volunteer site should treat `''` as "no link yet".
 
 ### `questions/{questionId}`
 
@@ -147,10 +150,15 @@ The required compound index is configured in `firestore.indexes.json`.
 | `volunteerEmail` | string | Volunteer email |
 | `volunteerName` | string | Volunteer name |
 | `phone` | string | Volunteer phone |
+| `icNumber` | string | Volunteer IC number; required by the volunteer form, display only in the admin |
+| `guardianName` | string | Guardian (waris) name; required by the volunteer form, display only in the admin |
+| `guardianPhone` | string | Guardian phone; required by the volunteer form, display only in the admin |
 | `answers` | map | Custom answers keyed by question ID |
 | `registeredAt` | ISO string | Registration time |
 
 Custom answers are keyed by question ID, not question label, so renaming a question preserves existing answers.
+
+Older registration documents may lack `icNumber`, `guardianName` and `guardianPhone`. The admin reads each as an empty string and renders "Not given" rather than failing.
 
 ### `volunteers/{email}`
 
@@ -159,6 +167,9 @@ Custom answers are keyed by question ID, not question label, so renaming a quest
 | `email` | string | Lowercase volunteer email; also the document ID |
 | `name` | string | Volunteer name |
 | `phone` | string | Volunteer phone |
+| `icNumber` | string | First non-empty IC number across the volunteer's registrations |
+| `guardianName` | string | First non-empty guardian name across the volunteer's registrations |
+| `guardianPhone` | string | First non-empty guardian phone across the volunteer's registrations |
 | `firstRegisteredAt` | ISO string | Earliest registration |
 | `lastRegisteredAt` | ISO string | Latest registration |
 | `projectIds` | string[] | Projects the volunteer joined |
@@ -208,13 +219,23 @@ Notable error codes include:
 
 ## CSV export
 
-`exportRegistrationsCsv(projectId)` exports Name, Email, Phone, Registered at, and one column per custom question. Output is a CSV string plus a generated filename:
+`exportRegistrationsCsv(projectId)` exports Name, Email, Phone, IC number, Guardian name, Guardian phone, Registered at, and one column per custom question. Output is a CSV string plus a generated filename:
 
 ```text
 {slug}-registrations-{YYYY-MM-DD}.csv
 ```
 
 CSV values containing commas, quotes, line breaks, or carriage returns are quoted and escaped.
+
+## Volunteer site handoff
+
+The admin PWA never creates registrations, so it cannot enforce required fields. The public volunteer form, in the separate project, must:
+
+- require `icNumber`, `guardianName` and `guardianPhone`, and write them into `registrations/{id}`;
+- keep writing `phone`, which the admin phone column still shows;
+- read `projects/{id}.whatsappGroupUrl` after a successful registration and show it as an external link (`rel="noopener noreferrer"`), treating an empty string as no link.
+
+These fields need no rules change. `projects` and `registrations` are already guarded by `isActivePic()`, so adding fields does not require a Firestore rules deploy.
 
 ## Local development
 

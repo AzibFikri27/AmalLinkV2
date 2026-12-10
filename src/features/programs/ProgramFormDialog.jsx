@@ -74,6 +74,8 @@ export default function ProgramFormDialog({
       setErrors(found);
       if (found.paymentQrDataUrl || found.paymentInstructions) {
         document.getElementById('program-payment-qr')?.focus();
+      } else if (found.whatsappGroupUrl) {
+        document.getElementById('program-whatsapp-group')?.focus();
       }
       return;
     }
@@ -349,6 +351,34 @@ export default function ProgramFormDialog({
             placeholder="What the team needs to know"
           />
           {fieldError('notes')}
+        </div>
+
+        <div>
+          <label htmlFor="program-whatsapp-group" className="block text-xs font-semibold text-gray-800 mb-1">
+            WhatsApp group invite <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+          <input
+            id="program-whatsapp-group"
+            name="whatsappGroupUrl"
+            type="url"
+            inputMode="url"
+            value={draft.whatsappGroupUrl}
+            onChange={(e) => update('whatsappGroupUrl', e.target.value)}
+            maxLength={200}
+            aria-invalid={errors.whatsappGroupUrl ? 'true' : 'false'}
+            aria-describedby={[
+              'program-whatsapp-group-hint',
+              errors.whatsappGroupUrl ? 'program-whatsappGroupUrl-error' : null
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            className={inputClass('whatsappGroupUrl')}
+            placeholder="https://chat.whatsapp.com/..."
+          />
+          <p id="program-whatsapp-group-hint" className="text-[11px] text-gray-600 mt-1">
+            Volunteers see this link on the volunteer site after they register. Leave it empty if the group is not ready.
+          </p>
+          {fieldError('whatsappGroupUrl')}
         </div>
 
         <div id="program-payment" className="space-y-3 pt-3 border-t border-gray-200/90">

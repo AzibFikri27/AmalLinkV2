@@ -47,6 +47,7 @@ export function emptyProgramDraft() {
     status: 'Draft',
     notes: '',
     imageDataUrl: '',
+    whatsappGroupUrl: '',
     paymentRequired: false,
     paymentQrDataUrl: '',
     paymentInstructions: ''
@@ -62,6 +63,7 @@ export function programToDraft(program) {
     status: program.status || 'Draft',
     notes: program.notes || '',
     imageDataUrl: program.imageDataUrl || '',
+    whatsappGroupUrl: program.whatsappGroupUrl || '',
     paymentRequired: program.paymentRequired === true,
     paymentQrDataUrl: program.paymentQrDataUrl || '',
     paymentInstructions: program.paymentInstructions || ''
@@ -100,6 +102,15 @@ export function validateProgram(draft) {
     errors.notes = 'Keep notes under 500 characters.';
   }
 
+  const whatsappGroupUrl = (draft.whatsappGroupUrl || '').trim();
+  if (whatsappGroupUrl) {
+    if (whatsappGroupUrl.length > 200) {
+      errors.whatsappGroupUrl = 'Keep the group link under 200 characters.';
+    } else if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test(whatsappGroupUrl)) {
+      errors.whatsappGroupUrl = 'Enter the full group invite link, starting with https://.';
+    }
+  }
+
   const paymentInstructions = (draft.paymentInstructions || '').trim();
   if (draft.paymentRequired) {
     if (!(draft.paymentQrDataUrl || '').trim()) {
@@ -124,6 +135,9 @@ export function draftToProgramPayload(draft) {
   };
   const imageDataUrl = (draft.imageDataUrl || '').trim();
   if (imageDataUrl) payload.imageDataUrl = imageDataUrl;
+
+  const whatsappGroupUrl = (draft.whatsappGroupUrl || '').trim();
+  if (whatsappGroupUrl) payload.whatsappGroupUrl = whatsappGroupUrl;
 
   // Payment fields are omitted entirely when payment is off, so a saved or
   // edited draft never leaves a stale QR or instructions on a public project.

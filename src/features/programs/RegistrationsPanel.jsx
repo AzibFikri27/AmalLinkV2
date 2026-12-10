@@ -74,6 +74,9 @@ export default function RegistrationsPanel({ project, onExportCsv, isExporting }
               <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Name</th>
               <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Email</th>
               <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Phone</th>
+              <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">IC number</th>
+              <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Guardian</th>
+              <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Guardian phone</th>
               <th scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">Registered</th>
               {customQuestions.map((label) => (
                 <th key={label} scope="col" className="py-2 pr-3 text-[11px] font-bold text-gray-700">
@@ -88,6 +91,9 @@ export default function RegistrationsPanel({ project, onExportCsv, isExporting }
                 <td className="py-2.5 pr-3 text-xs font-semibold text-gray-900">{row.volunteerName}</td>
                 <td className="py-2.5 pr-3 text-xs text-gray-700 break-all">{row.volunteerEmail}</td>
                 <td className="py-2.5 pr-3 text-xs text-gray-700">{row.phone || 'Not given'}</td>
+                <td className="py-2.5 pr-3 text-xs text-gray-700 whitespace-nowrap">{row.icNumber || 'Not given'}</td>
+                <td className="py-2.5 pr-3 text-xs text-gray-700">{row.guardianName || 'Not given'}</td>
+                <td className="py-2.5 pr-3 text-xs text-gray-700 whitespace-nowrap">{row.guardianPhone || 'Not given'}</td>
                 <td className="py-2.5 pr-3 text-xs text-gray-700 whitespace-nowrap">
                   {formatDay(row.registeredAt) || 'Unknown'}
                 </td>
@@ -109,6 +115,15 @@ export default function RegistrationsPanel({ project, onExportCsv, isExporting }
             <p className="text-sm font-bold text-gray-900 break-words">{row.volunteerName}</p>
             <p className="text-xs text-gray-700 break-all mt-0.5">{row.volunteerEmail}</p>
             <p className="text-xs text-gray-600 mt-0.5">{row.phone || 'No phone given'}</p>
+            <p className="text-xs text-gray-700 mt-0.5">
+              <span className="font-semibold text-gray-600">IC number:</span> {row.icNumber || 'Not given'}
+            </p>
+            <p className="text-xs text-gray-700 mt-0.5 break-words">
+              <span className="font-semibold text-gray-600">Guardian:</span> {row.guardianName || 'Not given'}
+            </p>
+            <p className="text-xs text-gray-700 mt-0.5">
+              <span className="font-semibold text-gray-600">Guardian phone:</span> {row.guardianPhone || 'Not given'}
+            </p>
             <p className="text-[11px] text-gray-500 mt-1">
               Registered {formatDay(row.registeredAt) || 'on an unknown date'}
             </p>
