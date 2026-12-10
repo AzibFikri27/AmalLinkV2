@@ -235,6 +235,7 @@ export async function listProjects() {
         notes: row.notes || '',
         imageDataUrl: row.imageDataUrl || '',
         whatsappGroupUrl: row.whatsappGroupUrl || '',
+        materialsDriveUrl: row.materialsDriveUrl || '',
         paymentRequired: row.paymentRequired === true,
         paymentQrDataUrl: row.paymentQrDataUrl || '',
         paymentInstructions: row.paymentInstructions || '',
@@ -268,6 +269,7 @@ export async function saveProject(payload) {
       status: payload.status || 'Draft',
       notes: (payload.notes || '').trim(),
       whatsappGroupUrl: (payload.whatsappGroupUrl || '').trim(),
+      materialsDriveUrl: (payload.materialsDriveUrl || '').trim(),
       createdAt: existing && existing.exists ? existing.data().createdAt : stamp,
       updatedAt: stamp
     };

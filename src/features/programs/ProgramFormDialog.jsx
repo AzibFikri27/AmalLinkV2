@@ -76,6 +76,8 @@ export default function ProgramFormDialog({
         document.getElementById('program-payment-qr')?.focus();
       } else if (found.whatsappGroupUrl) {
         document.getElementById('program-whatsapp-group')?.focus();
+      } else if (found.materialsDriveUrl) {
+        document.getElementById('program-materials-drive')?.focus();
       }
       return;
     }
@@ -379,6 +381,34 @@ export default function ProgramFormDialog({
             Volunteers see this link on the volunteer site after they register. Leave it empty if the group is not ready.
           </p>
           {fieldError('whatsappGroupUrl')}
+        </div>
+
+        <div>
+          <label htmlFor="program-materials-drive" className="block text-xs font-semibold text-gray-800 mb-1">
+            Google Drive link <span className="font-normal text-gray-500">(optional)</span>
+          </label>
+          <input
+            id="program-materials-drive"
+            name="materialsDriveUrl"
+            type="url"
+            inputMode="url"
+            value={draft.materialsDriveUrl}
+            onChange={(e) => update('materialsDriveUrl', e.target.value)}
+            maxLength={200}
+            aria-invalid={errors.materialsDriveUrl ? 'true' : 'false'}
+            aria-describedby={[
+              'program-materials-drive-hint',
+              errors.materialsDriveUrl ? 'program-materialsDriveUrl-error' : null
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            className={inputClass('materialsDriveUrl')}
+            placeholder="https://drive.google.com/drive/folders/..."
+          />
+          <p id="program-materials-drive-hint" className="text-[11px] text-gray-600 mt-1">
+            One Drive folder for media, e-cert or anything volunteers need after the program. They see it once the project is Completed.
+          </p>
+          {fieldError('materialsDriveUrl')}
         </div>
 
         <div id="program-payment" className="space-y-3 pt-3 border-t border-gray-200/90">

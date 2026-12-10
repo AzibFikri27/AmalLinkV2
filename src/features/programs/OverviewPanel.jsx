@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Trash2, Download, MessageCircle } from 'lucide-react';
+import { Pencil, Trash2, Download, MessageCircle, FolderOpen } from 'lucide-react';
 import { formatDate, formatDay } from '../../data/programModel';
 
 const EXTERNAL_URL = /^https:\/\/[^\s]+\.[^\s]+$/i;
@@ -73,6 +73,30 @@ export default function OverviewPanel({
           )}
           <p className="text-xs text-gray-600">
             Shown to volunteers on the volunteer site once they register.
+          </p>
+        </section>
+      ) : null}
+
+      {project.materialsDriveUrl ? (
+        <section aria-labelledby="overview-drive-heading" className="space-y-3 pt-4 border-t border-gray-200/90">
+          <h2 id="overview-drive-heading" className="text-sm font-semibold text-gray-900">Google Drive</h2>
+          {EXTERNAL_URL.test(project.materialsDriveUrl) ? (
+            <a
+              href={project.materialsDriveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-amal-green text-white text-sm font-semibold hover:bg-amal-greenDark active:bg-amal-greenDark transition-colors"
+            >
+              <FolderOpen className="w-4 h-4" aria-hidden="true" />
+              <span>Open Drive folder</span>
+            </a>
+          ) : (
+            <p className="text-sm text-gray-900 min-w-0 break-all">{project.materialsDriveUrl}</p>
+          )}
+          <p className="text-xs text-gray-600">
+            {project.status === 'Completed'
+              ? 'Volunteers see this folder on the volunteer site.'
+              : 'Volunteers see this folder on the volunteer site once the project is Completed.'}
           </p>
         </section>
       ) : null}

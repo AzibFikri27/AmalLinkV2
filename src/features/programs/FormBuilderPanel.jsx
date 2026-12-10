@@ -11,7 +11,10 @@ const PUBLIC_SITE_URL = (import.meta.env.VITE_PUBLIC_SITE_URL || '').trim().repl
 const BASE_QUESTIONS = [
   { label: 'Name', type: 'text', required: true },
   { label: 'Email', type: 'text', required: true },
-  { label: 'Phone', type: 'text', required: true }
+  { label: 'Phone', type: 'text', required: true },
+  { label: 'IC number', type: 'text', required: true },
+  { label: 'Guardian name (nama waris)', type: 'text', required: true },
+  { label: 'Guardian phone (no. telefon waris)', type: 'text', required: true }
 ];
 
 const FIELD_CLASS =
@@ -130,7 +133,7 @@ export default function FormBuilderPanel({ project }) {
       {!isLoading && !error && list.length === 0 ? (
         <EmptyBlock
           title="No extra questions yet"
-          message="Name, email and phone are collected already. Add questions for what this project needs to know, such as dietary needs or transport."
+          message="Name, email, phone, IC number and guardian contacts are collected already. Add questions for what this project needs to know, such as dietary needs or transport."
           icon={<Plus className="w-6 h-6" aria-hidden="true" />}
           action={
             <button

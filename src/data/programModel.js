@@ -48,6 +48,7 @@ export function emptyProgramDraft() {
     notes: '',
     imageDataUrl: '',
     whatsappGroupUrl: '',
+    materialsDriveUrl: '',
     paymentRequired: false,
     paymentQrDataUrl: '',
     paymentInstructions: ''
@@ -64,6 +65,7 @@ export function programToDraft(program) {
     notes: program.notes || '',
     imageDataUrl: program.imageDataUrl || '',
     whatsappGroupUrl: program.whatsappGroupUrl || '',
+    materialsDriveUrl: program.materialsDriveUrl || '',
     paymentRequired: program.paymentRequired === true,
     paymentQrDataUrl: program.paymentQrDataUrl || '',
     paymentInstructions: program.paymentInstructions || ''
@@ -111,6 +113,15 @@ export function validateProgram(draft) {
     }
   }
 
+  const materialsDriveUrl = (draft.materialsDriveUrl || '').trim();
+  if (materialsDriveUrl) {
+    if (materialsDriveUrl.length > 200) {
+      errors.materialsDriveUrl = 'Keep the Drive link under 200 characters.';
+    } else if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test(materialsDriveUrl)) {
+      errors.materialsDriveUrl = 'Enter the full Drive link, starting with https://.';
+    }
+  }
+
   const paymentInstructions = (draft.paymentInstructions || '').trim();
   if (draft.paymentRequired) {
     if (!(draft.paymentQrDataUrl || '').trim()) {
@@ -138,6 +149,9 @@ export function draftToProgramPayload(draft) {
 
   const whatsappGroupUrl = (draft.whatsappGroupUrl || '').trim();
   if (whatsappGroupUrl) payload.whatsappGroupUrl = whatsappGroupUrl;
+
+  const materialsDriveUrl = (draft.materialsDriveUrl || '').trim();
+  if (materialsDriveUrl) payload.materialsDriveUrl = materialsDriveUrl;
 
   // Payment fields are omitted entirely when payment is off, so a saved or
   // edited draft never leaves a stale QR or instructions on a public project.

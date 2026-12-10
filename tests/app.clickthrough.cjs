@@ -658,6 +658,61 @@ const aliasPlugin = {
   check('clearing the group link stores an empty value', store.projects[0].whatsappGroupUrl === '', JSON.stringify(store.projects[0].whatsappGroupUrl));
   check('the Overview WhatsApp block disappears once the link is cleared', !document.querySelector('[aria-labelledby="overview-whatsapp-heading"]'));
 
+  console.log('Drive links for media and e-cert');
+  check('a project without Drive links shows no Drive block on Overview', !document.querySelector('[aria-labelledby="overview-drive-heading"]'));
+  await act(async () => {
+    byText('Edit project', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  const driveField = document.querySelector('#program-materials-drive');
+  check('the project form has one Drive link field', !!driveField && driveField.type === 'url' && !document.querySelector('#program-media-drive') && !document.querySelector('#program-certificate-drive'));
+  setText(driveField, 'not a url');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('an invalid Drive link is blocked', text().includes('Enter the full Drive link, starting with https://.'), text().slice(-300));
+  check('the blocked Drive link is not stored', store.projects[0].materialsDriveUrl === '', JSON.stringify(store.projects[0].materialsDriveUrl));
+  setText(document.querySelector('#program-materials-drive'), 'https://drive.google.com/drive/folders/all123');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('a valid Drive link is saved', store.projects[0].materialsDriveUrl === 'https://drive.google.com/drive/folders/all123' && store.projects[0].mediaDriveUrl === undefined && store.projects[0].certificateDriveUrl === undefined, JSON.stringify(Object.keys(store.projects[0])));
+  const driveBlock = document.querySelector('[aria-labelledby="overview-drive-heading"]');
+  check('the Overview tab shows the Drive block', !!driveBlock);
+  const driveLink = driveBlock ? driveBlock.querySelector('a[href="https://drive.google.com/drive/folders/all123"]') : null;
+  check('the Drive link opens in a new tab without an opener', !!driveLink && driveLink.getAttribute('target') === '_blank' && driveLink.getAttribute('rel') === 'noopener noreferrer');
+  check('the Drive block says the folder appears once Completed', !!driveBlock && driveBlock.textContent.includes('once the project is Completed'));
+  await act(async () => {
+    byText('Edit project', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+  check('editing reloads the saved Drive link', document.querySelector('#program-materials-drive')?.value === 'https://drive.google.com/drive/folders/all123');
+  setText(document.querySelector('#program-materials-drive'), '');
+  await act(async () => {
+    document
+      .querySelector('form')
+      .dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 60));
+  });
+  check('clearing the Drive link stores an empty value', store.projects[0].materialsDriveUrl === '', JSON.stringify(store.projects[0].materialsDriveUrl));
+  check('the Overview Drive block disappears once the link is cleared', !document.querySelector('[aria-labelledby="overview-drive-heading"]'));
+
   console.log('Legacy project without payment fields');
   store.projects.push({
     id: 'legacy-1',
@@ -776,6 +831,12 @@ const aliasPlugin = {
     await new Promise((r) => setTimeout(r, 40));
   });
   check('the base questions are locked', text().includes('Always included') && text().includes('Name'));
+  check(
+    'IC number and guardian details are required base questions',
+    text().includes('IC number') &&
+      text().includes('Guardian name') &&
+      text().includes('Guardian phone')
+  );
   check('the public form link is shown', text().includes('https://volunteer.example/programs/'));
   let copiedText = null;
   Object.defineProperty(global.navigator, 'clipboard', {
