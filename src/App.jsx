@@ -239,9 +239,6 @@ export default function App() {
                     : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
-                {isActive ? (
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-6 rounded-full bg-amal-burgundy" aria-hidden="true" />
-                ) : null}
                 <Icon
                   className={`w-5 h-5 shrink-0 ${isActive ? 'stroke-[2.4]' : 'stroke-[1.8]'}`}
                   aria-hidden="true"
@@ -327,7 +324,7 @@ export default function App() {
         </header>
 
           <main id="main-panel" className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pt-6">
-            <div className="lg:max-w-5xl lg:mx-auto lg:w-full">
+            <div className="lg:max-w-6xl lg:mx-auto lg:w-full">
               {showPics ? (
                 <PicsView session={session} onBack={() => setShowPics(false)} />
               ) : activeTab === 'dashboard' ? (

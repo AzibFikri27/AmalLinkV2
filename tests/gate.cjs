@@ -103,8 +103,13 @@ check('no interactive element sits under 44px', tooSmall.length === 0, tooSmall.
 console.log('Mobile layout');
 const programsIndex = fs.readFileSync(path.join(root, 'src/features/programs/index.jsx'), 'utf8');
 check(
-  'the project list stacks on mobile and splits on desktop',
-  /lg:grid-cols-\[minmax\(0,320px\)_minmax\(0,1fr\)\]/.test(programsIndex)
+  'the project list is a card grid that stacks on mobile',
+  /grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3/.test(programsIndex),
+  'expected grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3'
+);
+check(
+  'project detail replaces the grid instead of sitting beside it',
+  !/minmax\(0,320px\)/.test(programsIndex)
 );
 const registrations = fs.readFileSync(
   path.join(root, 'src/features/programs/RegistrationsPanel.jsx'),

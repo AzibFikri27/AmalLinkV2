@@ -61,12 +61,12 @@ const check = (name, condition, detail) => {
   check('no server error is shown', !text.includes('could not be read'), text.slice(0, 300));
 
   console.log('\nDashboard');
-  // The dashboard shows either the empty state or the active project.
-  await page.waitForSelector('text=Active project, text=Nothing to look at yet', { timeout: 60000 });
+  // The dashboard shows either the empty state or its three blocks.
+  await page.waitForSelector('text=What needs you today, text=Nothing to look at yet', { timeout: 60000 });
   text = await bodyText();
   check(
     'the dashboard renders real content',
-    text.includes('Active project') || text.includes('Nothing to look at yet'),
+    (text.includes('What needs you today') && text.includes('Your projects')) || text.includes('Nothing to look at yet'),
     text.slice(0, 300)
   );
 

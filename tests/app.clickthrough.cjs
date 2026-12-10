@@ -445,16 +445,25 @@ const aliasPlugin = {
     await new Promise((r) => setTimeout(r, 60));
   });
   check('the project is created and listed', text().includes('Iftar and Friday Prep'), text().slice(0, 300));
-  check('the new project opens its phone detail', !!byText('Back to projects', 'button'));
+  check('the new project opens its detail page', !!byText('Back to projects', 'button') && !!document.querySelector('[aria-label="Project detail"]'));
+  check('submitting the form lands on the Overview tab first', !!byText('Overview', 'button') && Array.from(document.querySelectorAll('[role="tab"]')).find((t) => t.textContent.trim() === 'Overview')?.getAttribute('aria-selected') === 'true', text().slice(0, 300));
   await act(async () => {
     byText('Back to projects', 'button').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });
-  check('the project shows its real registration count', text().includes('0 registrations'));
+  const projectGrid = document.querySelector('ul[aria-label="Project list"]');
+  check('back to projects returns to the card grid', !!projectGrid);
+  check(
+    'the grid stacks on mobile and splits into two columns on tablets',
+    !!projectGrid && projectGrid.className.includes('grid-cols-1') && projectGrid.className.includes('sm:grid-cols-2') && projectGrid.className.includes('2xl:grid-cols-3'),
+    projectGrid ? projectGrid.className : 'no grid'
+  );
+  check('the card shows its real registration count', text().includes('0 registrations'));
   const projectCard = Array.from(document.querySelectorAll('ul[aria-label="Project list"] button')).find((button) => button.textContent.includes('Iftar and Friday Prep'));
+  check('the card is a 44px tap target', !!projectCard && projectCard.className.includes('min-h-[44px]'));
   await act(async () => {
     projectCard.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   });
-  check('selecting a project opens its detail', !!byText('Back to projects', 'button'));
+  check('selecting a card opens its detail', !!byText('Back to projects', 'button') && !!document.querySelector('[aria-label="Project detail"]'));
 
   console.log('Project detail tabs');
   const tabs = Array.from(document.querySelectorAll('[role="tab"]')).map((t) => t.textContent.trim());
@@ -713,6 +722,17 @@ const aliasPlugin = {
   await act(async () => {
     await new Promise((r) => setTimeout(r, 40));
   });
+  const backButton = Array.from(document.querySelectorAll('button')).find((b) =>
+    b.textContent.includes('Back to projects')
+  );
+  if (backButton) {
+    await act(async () => {
+      backButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 40));
+    });
+  }
   const newProjectButton2 = Array.from(document.querySelectorAll('button')).find((b) =>
     b.textContent.includes('New project')
   );
